@@ -1,0 +1,81 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Drock91/bitbooth-fetch",
+  "title": "BitBooth Agent Tools",
+  "description": "Discover BitBooth APIs for free, then buy capped x402 fetch, PageDelta, and wallet checks.",
+  "websiteUrl": "https://app.heinrichstech.com/docs/agents",
+  "icons": [
+    {
+      "src": "https://app.heinrichstech.com/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/Drock91/bitbooth-docs",
+    "source": "github",
+    "subfolder": "packages/mcp-fetch"
+  },
+  "version": "2.3.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@bitbooth/mcp-fetch",
+      "version": "2.3.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "BITBOOTH_AGENT_KEY",
+          "description": "Hex private key for Base USDC payments. Required for the default base rail; not used in xrpl-rlusd mode.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "BITBOOTH_API_URL",
+          "description": "BitBooth gateway URL. Defaults to https://app.heinrichstech.com; Base Sepolia is the default payment network.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "BITBOOTH_CHAIN_ID",
+          "description": "EVM chain ID for the legacy fetch tool. The default public origin currently requires 84532 (Base Sepolia); 8453 is only for a separately configured compatible mainnet origin.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "BITBOOTH_PAYMENT_RAIL",
+          "description": "Payment rail. Defaults to base. Set exactly to xrpl-rlusd to enable XRPL mainnet watch tools and optionally PageDelta.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "BITBOOTH_XRPL_SEED",
+          "description": "Dedicated low-balance XRPL agent seed. Required only when BITBOOTH_PAYMENT_RAIL=xrpl-rlusd.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "BITBOOTH_MAX_PER_CALL_USD",
+          "description": "Hard maximum payment per call. XRPL defaults to 0.001; explicitly set at least 0.010000 to expose the 0.010000-RLUSD PageDelta tool.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "BITBOOTH_DAILY_LIMIT_USD",
+          "description": "Hard stablecoin spend cap per wallet and UTC day for this process. Defaults to 1.00 on Base and 0.10 in xrpl-rlusd mode.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Drock91/bitbooth-routes",
+  "title": "BitBooth Seller Routes",
+  "description": "Create private x402 seller routes, set prices, and route payouts directly to your wallets.",
+  "websiteUrl": "https://app.heinrichstech.com/portal/register",
+  "icons": [
+    {
+      "src": "https://app.heinrichstech.com/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/Drock91/bitbooth-docs",
+    "source": "github",
+    "subfolder": "packages/mcp-routes"
+  },
+  "version": "1.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@bitbooth/mcp-routes",
+      "version": "1.1.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "BITBOOTH_API_KEY",
+          "description": "Your BitBooth tenant API key (prefixed x402_). Get one at https://app.heinrichstech.com/portal — Sign in → key shown on dashboard.",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "BITBOOTH_BASE_URL",
+          "description": "BitBooth gateway URL. Defaults to https://app.heinrichstech.com.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

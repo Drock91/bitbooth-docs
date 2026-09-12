@@ -1,0 +1,90 @@
+{
+  "name": "@bitbooth/mcp-fetch",
+  "version": "2.3.1",
+  "mcpName": "io.github.Drock91/bitbooth-fetch",
+  "description": "Discover BitBooth APIs for free, then buy capped x402 fetch, PageDelta, and watch tools over Base USDC or XRPL mainnet RLUSD.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Derek Heinrichs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Drock91/bitbooth-docs.git",
+    "directory": "packages/mcp-fetch"
+  },
+  "homepage": "https://app.heinrichstech.com",
+  "bugs": {
+    "url": "https://github.com/Drock91/bitbooth-docs/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "mcp-fetch": "bin/mcp-fetch.js"
+  },
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./catalog-client": "./src/catalog-client.js",
+    "./page-delta-client": "./src/page-delta-client.js",
+    "./server": "./src/server.js",
+    "./x402-client": "./src/x402-client.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "server.json",
+    "README.md"
+  ],
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "x402",
+    "x402-protocol",
+    "agent-payments",
+    "agentic",
+    "ai-agent",
+    "ai-tools",
+    "api-discovery",
+    "preflight",
+    "fetch",
+    "url-to-markdown",
+    "html-to-markdown",
+    "scrape",
+    "web-scraping",
+    "browser-automation",
+    "page-change-detection",
+    "pay-per-call",
+    "pay-per-use",
+    "stablecoin",
+    "usdc",
+    "rlusd",
+    "xrpl",
+    "base",
+    "ethereum",
+    "crypto-payments",
+    "claude",
+    "claude-code",
+    "cursor",
+    "windsurf",
+    "continue-dev",
+    "anthropic",
+    "bitbooth"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "ethers": "^6.13.0",
+    "xrpl": "^4.6.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.11"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  }
+}

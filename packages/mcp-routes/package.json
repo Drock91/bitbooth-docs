@@ -1,0 +1,72 @@
+{
+  "name": "@bitbooth/mcp-routes",
+  "version": "1.1.1",
+  "mcpName": "io.github.Drock91/bitbooth-routes",
+  "description": "Manage private BitBooth x402 seller routes, non-custodial payouts, and write-only upstream authentication from any MCP client.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Derek Heinrichs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Drock91/bitbooth-docs.git",
+    "directory": "packages/mcp-routes"
+  },
+  "homepage": "https://app.heinrichstech.com",
+  "bugs": {
+    "url": "https://github.com/Drock91/bitbooth-docs/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "mcp-routes": "./bin/mcp-routes.js"
+  },
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./server": "./src/server.js",
+    "./api-client": "./src/api-client.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "server.json",
+    "README.md"
+  ],
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "x402",
+    "x402-protocol",
+    "agent-payments",
+    "bitbooth",
+    "api-management",
+    "upstream-authentication",
+    "monetize-api",
+    "paywall",
+    "claude",
+    "claude-code",
+    "anthropic",
+    "multi-chain",
+    "base",
+    "xrpl",
+    "solana",
+    "stellar",
+    "usdc"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.11"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  }
+}
