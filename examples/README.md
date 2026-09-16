@@ -1,21 +1,35 @@
-# BitBooth Examples
+# BitBooth PageDelta examples
 
-Runnable code samples for the most common BitBooth use cases. Each example is **single-file, copy-pasteable, and verified to work against the live staging gateway** at `https://app.heinrichstech.com`.
+PageDelta is available at:
 
-| Example                                            | What it shows                               | Real money?             |
-| -------------------------------------------------- | ------------------------------------------- | ----------------------- |
-| [`01-curl-fetch.sh`](./01-curl-fetch.sh)           | Bare curl walkthrough of the x402 flow      | No (just shows the 402) |
-| [`02-node-evm-pay.mjs`](./02-node-evm-pay.mjs)     | Pay USDC on Base Sepolia from Node.js       | Free testnet USDC       |
-| [`03-node-xrpl-pay.mjs`](./03-node-xrpl-pay.mjs)   | Pay XRP on XRPL Mainnet from Node.js        | Real XRP (~$0.003)      |
-| [`04-mcp-config.json`](./04-mcp-config.json)       | Drop-in MCP config for Claude Code / Cursor | Free testnet            |
-| [`05-langchain-agent.py`](./05-langchain-agent.py) | LangChain agent that pays per call          | Free testnet            |
+```text
+POST https://app.heinrichstech.com/v1/cdp/render-pro
+$0.01 per observation
+```
 
-## Common prereqs
+A buyer does not need a BitBooth account or subscription.
 
-- Node 20+ for Node examples
-- `curl` for shell examples
-- For paid examples: a wallet with funds on the relevant chain (faucets linked in each file)
+## Start here
 
-## Help
+- [Run the XRPL Testnet browser demo](https://app.heinrichstech.com/demo)
+- [Inspect a live PageDelta 402 challenge](../docs/ENDPOINTS.md#get-a-live-402-challenge)
+- [Configure the MCP buyer](../docs/INTEGRATION.md#mcp-buyer)
+- [Run the no-value smoke test](../SMOKE_TEST.md)
+- [Read XRPL payment and recovery notes](../docs/XRPL.md)
 
-If an example breaks, file an issue with the output: https://github.com/Drock91/bitbooth-docs/issues
+## MCP buyer
+
+The supported buyer is `@bitbooth/mcp-fetch@2.3.1`. Its official MCP registry name is `io.github.Drock91/bitbooth-fetch`.
+
+The packaged PageDelta buyer currently uses XRPL mainnet RLUSD. Follow the integration guide before adding a dedicated wallet seed.
+
+## Safety
+
+- Inspecting a challenge does not spend.
+- The browser demo uses only valueless XRPL Testnet XRP.
+- Enabling MCP payment uses real XRPL mainnet RLUSD.
+- Use a dedicated low-balance wallet with explicit per-call and daily limits.
+- If settlement or paid delivery is pending, retry the byte-identical request with the same proof.
+- Never put a private key, seed, or signed proof in an issue, prompt, log, or committed config.
+
+If a guide disagrees with the live challenge, stop and file an issue at [github.com/Drock91/bitbooth-docs/issues](https://github.com/Drock91/bitbooth-docs/issues).

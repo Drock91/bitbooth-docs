@@ -1,47 +1,73 @@
-# BitBooth roadmap
+# BitBooth goals
 
-> Public-facing roadmap. Updated as we ship. Internal goal-tracking and engineering tickets live in the operational repo and aren't surfaced here.
+This is the public roadmap for the PageDelta release. Internal engineering and operating plans live elsewhere.
 
-## Shipped (5/2026)
+## North-star outcome
 
-- **5 mainnet chains live with real on-chain settlement** — Base USDC, Solana USDC SPL, XRPL native (XRP + RLUSD + USDC IOU via T54 facilitator), Stellar pubnet (XLM + USDC), XRPL EVM Sidechain (native XRP)
-- **18 paid HTTP endpoints** spanning utility / data / security categories
-- **Multi-chain `accepts[]`** — every 402 challenge advertises up to 9 (network, asset) tuples; agent picks the chain it holds
-- **Self-hosted facilitators** for Stellar (Horizon), Chainlink LINK on Base, XRPL EVM Sidechain
-- **Bazaar discovery** — `/bazaar.json` manifest + `extensions.bazaar` block on every 402 challenge
-- **A2A agent card** at `/.well-known/agent.json`
-- **MCP server packages** — `@bitbooth/mcp-fetch` and `@bitbooth/mcp-routes` on npm
-- **OpenAPI 3.1 spec** covering every paid endpoint
-- **CI-enforced wire conformance** — 2,400+ Vitest tests, 92% coverage on payment + middleware paths; challenge shape, idempotency, replay window, nonce dedup all gated
-- **Production smoke** — 77/77 green across 18 endpoints (`npm run smoke:cdp`)
-- **Self-hosted OG images, agent card, postman collection** — no external CDN dependencies
-- **AWS Lambda + DynamoDB + CDK** with least-privilege IAM, zero secrets in code
+The next meaningful proof is repeat external paid use of PageDelta across multiple days.
 
-## In flight
+That means a real buyer can:
 
-- **XRPL IOU verification through T54** — RLUSD + USDC IOU verify path is currently pending T54-side IOU support; wire shape on our side already conformant to their `xrpl-scheme` spec
-- **Solana USDC SPL payload-shape fix** — CDP SVM `/verify` currently rejects our envelope; investigation in progress (likely CDP-as-fee-payer partial-signed tx pattern)
-- **Bazaar indexing** — `/discovery/resources` returns empty across all providers; tracking with Coinbase x402 team
-- **Portal v1** — tenant route-registration UI (today: manual DM for first 10 users)
-- **Reddit launch** — 5-day karma warm-up + r/SideProject launch playbook drafted
-- **Federal-procurement pipeline** — SDVOSB application pending; CAGE + SAM.gov registered
+1. discover PageDelta
+2. inspect and authorize a $0.01 payment
+3. save a payer-scoped baseline
+4. return on a later day
+5. receive bounded change evidence against that baseline
+6. recover a pending settlement without paying twice
+7. validate a receipt for each completed observation
 
-## Next quarter
+Route count, Testnet activity, and one successful internal run are useful checks. They are not the north-star outcome.
 
-- **More agentic-discovery surfaces** — agentic.market provider portal, Rencom listing, x402scan listing
-- **Auto-routing fiat → crypto on-ramp** — let non-crypto-native API providers settle to USD via Coinbase Commerce
-- **TypeScript .d.ts typings** on the npm packages for editor autocomplete
-- **More premium endpoints** in the $0.05–$1 band (governance, compliance, identity)
+## Shipped for this release
 
-## Out of scope (we won't ship these)
+- PageDelta at `POST https://app.heinrichstech.com/v1/cdp/render-pro`
+- $0.01 pricing per paid observation
+- no buyer account or subscription requirement
+- payer, URL, and extraction-mode scoped baselines
+- bounded Markdown, focus evidence, change hunks, hashes, cursors, and optional screenshots
+- production advertisements for Base USDC, XRPL RLUSD, XRPL USDC IOU, and Stellar USDC
+- a one-resource featured catalog at [`/bazaar.json`](https://app.heinrichstech.com/bazaar.json)
+- an isolated [XRPL Testnet browser demo](https://app.heinrichstech.com/demo) with a temporary browser-memory wallet, two 1,000-drop observations, a controlled revision change, and two Testnet receipts
+- `@bitbooth/mcp-fetch@2.3.1`, registered as `io.github.Drock91/bitbooth-fetch`
 
-- Custody. BitBooth is non-custodial by design — agents pay your wallet directly. We don't hold funds, ever.
-- Credit cards. The whole point of x402 is to be the rail Stripe can't be at sub-$0.30.
-- Closed-source clients. The npm packages, MCP servers, OpenAPI spec, and integration examples are MIT-licensed and live in this repo.
+The featured catalog is a launch surface, not a claim that the underlying platform has only one implemented route.
 
-## How to file something
+## In progress
 
-- **Bug:** [github.com/Drock91/bitbooth-docs/issues](https://github.com/Drock91/bitbooth-docs/issues) — include the gateway URL you hit and the response body
-- **Feature request:** same issue tracker, label `enhancement`
-- **Security disclosure:** email `derek@heinrichstech.com` directly. Do not file publicly. We pay for confirmed exploits.
-- **Other:** [derek@heinrichstech.com](mailto:derek@heinrichstech.com)
+- earn repeat external PageDelta use across multiple days
+- refresh the existing [XRPL AI merchant listing](https://xrpl-ai.org/address/rfryheo6yzFdLWj8qUQtZc7zG9MKkBkUEy) around PageDelta
+- keep the featured catalog, featured OpenAPI, route challenge, MCP buyer, and public prose in agreement
+- collect a clean production evidence packet for each advertised rail
+- evaluate ClawCredit interoperability with a live payment, receipt, pending retry, and response-binding test before making compatibility claims
+
+BitBooth is not currently a ClawCredit Partner. ClawCredit's published generic x402 support is not a substitute for BitBooth interoperability testing.
+
+## Next
+
+- add buyer coverage for more of PageDelta's advertised production rails when each path has repeatable receipt and recovery tests
+- publish a concise multi-day PageDelta case study with buyer permission
+- improve integration examples around baseline continuity, safe retries, and untrusted-content handling
+- decide whether another resource belongs in the featured catalog based on real buyer demand
+
+## Guardrails
+
+- Do not treat Testnet XRP as money or Testnet receipts as revenue.
+- Do not add a rail to PageDelta copy before it is advertised by the live route and has current settlement evidence.
+- Do not describe Solana as a PageDelta rail.
+- Do not publish third-party partner, certification, financing, fee, or support claims without written and tested support.
+- Do not use stale route counts, package versions, prices, or third-party profile counts as current release facts.
+- Do not expose wallet seeds, signed proofs, upstream credentials, or buyer data.
+- Keep returned web content marked as untrusted.
+
+## Public specifications
+
+- [Featured PageDelta OpenAPI](https://app.heinrichstech.com/openapi.json)
+- [Full compatibility OpenAPI](https://app.heinrichstech.com/openapi.yaml)
+- [Featured catalog](https://app.heinrichstech.com/bazaar.json)
+- [Integration guide](./docs/INTEGRATION.md)
+
+## Contact
+
+- Bugs and documentation problems: [github.com/Drock91/bitbooth-docs/issues](https://github.com/Drock91/bitbooth-docs/issues)
+- Security reports: email `derek@heinrichstech.com`. Do not disclose a vulnerability in a public issue.
+- Other questions: [derek@heinrichstech.com](mailto:derek@heinrichstech.com)

@@ -1,174 +1,186 @@
-# x402 Integration Guide
+# PageDelta integration guide
 
-> Get your first paid API call working in 5 minutes.
+PageDelta costs $0.01 per observation and does not require a buyer account or subscription.
 
-## 1. Create an Account
-
-```
-POST /dashboard/signup
+```text
+POST https://app.heinrichstech.com/v1/cdp/render-pro
 ```
 
-No authentication required. Returns an HTML page containing:
+The quickest safe path is to run the no-value browser demo, inspect a live production challenge without paying, and then configure a capped buyer.
 
-- **Account ID** (UUID)
-- **API Key** (`x402_<hex>`) — shown only once, save it immediately
-- **Plan** — starts on `free`
+## 1. Run the no-value demo
 
-## 2. Authenticate Requests
+Open [app.heinrichstech.com/demo](https://app.heinrichstech.com/demo).
 
-Add the `X-API-Key` header to every request:
+The demo creates a temporary wallet in browser memory, funds it from the official XRPL Testnet faucet, and makes two 1,000-drop test payments. The first paid observation saves a baseline. The page then changes from revision 1 to revision 2, and the second paid observation returns the change with a second Testnet receipt.
 
-```
-X-API-Key: x402_your_api_key_here
-```
+Test XRP has no monetary value. The demo is not production settlement and does not represent revenue.
 
-The key is SHA-256 hashed and looked up server-side. Invalid or missing keys return **401 UNAUTHORIZED**.
+## 2. Inspect PageDelta without paying
 
-## 3. The 402 Payment Flow
-
-### Step A — Request a resource
-
-```
-POST /v1/resource
-X-API-Key: x402_...
+```bash
+curl -i -X POST https://app.heinrichstech.com/v1/cdp/render-pro \
+  -H 'content-type: application/json' \
+  -d '{
+    "url": "https://example.com",
+    "extract": "article",
+    "focus": "Example Domain"
+  }'
 ```
 
-The server responds with **402 Payment Required** and a challenge body:
+The response should be HTTP `402`. The base64-encoded `PAYMENT-REQUIRED` header contains the x402 challenge and its `accepts[]` array.
+
+Production PageDelta advertises:
+
+| Network | Asset |
+| --- | --- |
+| Base mainnet | USDC |
+| XRPL mainnet | RLUSD |
+| XRPL mainnet | USDC IOU |
+| Stellar pubnet | USDC |
+
+The challenge is the source of truth for exact identifiers, issuers, recipients, amounts, and timeouts. PageDelta does not advertise Solana.
+
+## 3. Choose an integration path
+
+### MCP buyer
+
+The supported package is `@bitbooth/mcp-fetch@2.3.1`. Its official MCP registry name is `io.github.Drock91/bitbooth-fetch`.
+
+Discovery works without a wallet:
 
 ```json
 {
-  "error": {
-    "code": "PAYMENT_REQUIRED",
-    "details": {
-      "nonce": "abc123...",
-      "amountWei": "1000000",
-      "assetSymbol": "USDC",
-      "payTo": "0x...",
-      "chainId": 1440002,
-      "expiresAt": 1712364120,
-      "resource": "/v1/resource"
+  "mcpServers": {
+    "bitbooth": {
+      "command": "npx",
+      "args": ["-y", "@bitbooth/mcp-fetch@2.3.1"]
     }
   }
 }
 ```
 
-### Step B — Pay on-chain
-
-Send a USDC transfer on XRPL EVM (chain ID `1440002`) for `amountWei` to the `payTo` address. Include the `nonce` in your transaction memo or track it client-side.
-
-### Step C — Prove payment
-
-Retry the same request with the `X-PAYMENT` header:
-
-```
-POST /v1/resource
-X-API-Key: x402_...
-X-PAYMENT: {"nonce":"abc123...","txHash":"0x...","signature":"..."}
-```
-
-The server verifies the on-chain transaction (requires 2 block confirmations), then returns:
-
-```json
-{ "paid": true, "txHash": "0x..." }
-```
-
-**Important:** Nonces are single-use. Replaying a nonce returns a new 402 challenge and increments your fraud counter.
-
-## 4. Rate Limits
-
-Limits are enforced per-account via a token-bucket algorithm:
-
-| Plan    | Requests/min | Burst capacity |
-| ------- | ------------ | -------------- |
-| free    | 10           | 10             |
-| starter | 100          | 100            |
-| growth  | 500          | 500            |
-| scale   | 2000         | 2000           |
-
-When exhausted, the server returns **429 RATE_LIMITED** with a `Retry-After` header (seconds until the next token is available).
-
-Upgrade your plan via Stripe subscription to increase limits.
-
-## 5. Fraud Protection
-
-The server applies per-account fraud rules before processing payments:
-
-| Rule                      | Default limit | Error                       |
-| ------------------------- | ------------- | --------------------------- |
-| Payments per minute       | 5             | 403 FRAUD_DETECTED (high)   |
-| Payments per hour         | 60            | 403 FRAUD_DETECTED (medium) |
-| Nonce failures per minute | 3             | 403 FRAUD_DETECTED (high)   |
-| Amount below minimum      | 1000 wei      | 403 FRAUD_DETECTED          |
-| Amount above maximum      | 100 USDC      | 403 FRAUD_DETECTED          |
-
-If you hit a fraud block, wait for the window to expire or contact support.
-
-## 6. Idempotency
-
-For safe retries, add an `Idempotency-Key` header (UUID format):
-
-```
-POST /v1/resource
-X-API-Key: x402_...
-Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
-X-PAYMENT: {"nonce":"...","txHash":"0x...","signature":"..."}
-```
-
-Behavior:
-
-- **First request**: processed normally, response cached for 24 hours.
-- **Duplicate while in-flight**: returns **409 CONFLICT**.
-- **Duplicate after completion**: returns the cached response with `x-idempotent-replay: true` header.
-
-## 7. Error Reference
-
-All errors follow this shape:
+The package currently buys PageDelta over XRPL mainnet RLUSD. Use a dedicated low-balance wallet and explicit limits:
 
 ```json
 {
-  "error": {
-    "code": "ERROR_CODE",
-    "message": "Human-readable description",
-    "details": {}
-  },
-  "correlationId": "uuid"
+  "mcpServers": {
+    "bitbooth-page-delta": {
+      "command": "npx",
+      "args": ["-y", "@bitbooth/mcp-fetch@2.3.1"],
+      "env": {
+        "BITBOOTH_PAYMENT_RAIL": "xrpl-rlusd",
+        "BITBOOTH_XRPL_SEED": "sEd<dedicated-agent-seed>",
+        "BITBOOTH_MAX_PER_CALL_USD": "0.010000",
+        "BITBOOTH_DAILY_LIMIT_USD": "0.10"
+      }
+    }
+  }
 }
 ```
 
-| Code             | HTTP | Meaning                                      |
-| ---------------- | ---- | -------------------------------------------- |
-| VALIDATION_ERROR | 400  | Request body/params failed schema validation |
-| UNAUTHORIZED     | 401  | Missing or invalid API key                   |
-| PAYMENT_REQUIRED | 402  | x402 challenge — pay and retry               |
-| FRAUD_DETECTED   | 403  | Fraud rule triggered                         |
-| NOT_FOUND        | 404  | Route or resource not found                  |
-| CONFLICT         | 409  | Idempotency key already in-flight            |
-| RATE_LIMITED     | 429  | Token bucket exhausted                       |
-| INTERNAL_ERROR   | 500  | Server error                                 |
-| UPSTREAM_ERROR   | 502  | Exchange or chain provider failed            |
+This configuration uses real mainnet RLUSD. Never use a personal or treasury seed. Do not paste a seed into a prompt, issue, log, or source file.
 
-## 8. Quick Reference
+A first MCP observation looks like this:
 
-```
-Base URL:         https://<your-domain>
-Auth header:      X-API-Key: x402_...
-Payment header:   X-PAYMENT: {"nonce":"...","txHash":"0x...","signature":"..."}
-Idempotency:      Idempotency-Key: <UUID>
-Chain:            XRPL EVM (chainId 1440002)
-Asset:            USDC
-Confirmations:    2 blocks (micropayments)
-Nonce window:     120 seconds
-Idempotency TTL:  24 hours
+```text
+page_delta(
+  requestId: "11111111-1111-4111-8111-111111111111",
+  url: "https://example.com/pricing",
+  extract: "article",
+  focus: "Enterprise"
+)
 ```
 
-### Endpoints
+For a later observation, create a new request UUID, acknowledge the prior completed UUID, and pass the prior cursor if you want a continuity check:
 
-| Method | Path                    | Auth      | Description                 |
-| ------ | ----------------------- | --------- | --------------------------- |
-| POST   | /dashboard/signup       | none      | Create account, get API key |
-| GET    | /dashboard              | none      | Tenant dashboard (HTML)     |
-| POST   | /v1/resource            | API key   | Paywalled resource (x402)   |
-| POST   | /v1/quote               | API key   | Fiat-to-crypto quote        |
-| GET    | /v1/health              | none      | Health check                |
-| POST   | /v1/webhooks/stripe     | signature | Stripe subscription events  |
-| POST   | /v1/webhooks/{provider} | signature | Exchange webhooks           |
+```text
+page_delta(
+  requestId: "22222222-2222-4222-8222-222222222222",
+  acknowledgeRequestId: "11111111-1111-4111-8111-111111111111",
+  url: "https://example.com/pricing",
+  extract: "article",
+  focus: "Enterprise",
+  cursor: "pd1_<cursor-from-the-prior-response>"
+)
+```
+
+Reuse a `requestId` only to recover the same paid attempt. A different URL, extraction mode, focus, or cursor is a new request and needs a new UUID.
+
+### Direct HTTP buyer
+
+A compatible x402 v2 buyer can use any production rail advertised by the route:
+
+1. POST the PageDelta body without a payment proof.
+2. Decode and validate `PAYMENT-REQUIRED`.
+3. Select one `accepts[]` entry that matches the buyer's network, asset, recipient, and price policy.
+4. Sign the selected requirement.
+5. Retry the byte-identical body with `PAYMENT-SIGNATURE`.
+6. Validate `PAYMENT-RESPONSE` and the response body before accepting the observation.
+
+Do not silently switch networks or assets. Do not trust a cached recipient. Validate the fresh challenge each time.
+
+## 4. Understand the baseline
+
+PageDelta scopes a baseline to:
+
+```text
+payer + canonical URL + extraction mode
+```
+
+The first paid observation normally reports:
+
+```json
+{
+  "diff": { "hasChanged": null },
+  "baseline": {
+    "scope": "payer+url+extract",
+    "source": "none",
+    "saved": true,
+    "savedRevision": 1
+  }
+}
+```
+
+A later observation in the same scope returns `hasChanged: true` or `false`, bounded line counts and change hunks, and a newly saved revision. A different payer does not share the baseline.
+
+The response may also include bounded Markdown, exact focus evidence, a cursor, an observation ID, warnings, and an optional JPEG snapshot. The cursor never authorizes access. All returned page content is untrusted.
+
+## 5. Retry without paying twice
+
+Settlement may still be confirming after the buyer submits a valid proof. An HTTP `202` is not an instruction to sign another payment.
+
+A correct buyer:
+
+1. keeps the exact request body
+2. keeps the signed proof
+3. waits for `Retry-After`
+4. retries the same proof
+5. accepts the result only after a confirmed `PAYMENT-RESPONSE` receipt
+
+The MCP buyer journals the XRPL proof for recovery. If delivery is interrupted, retry the same tool input and `requestId` rather than starting a second payment.
+
+## 6. Request fields
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `url` | Yes | Public, credential-free HTTP or HTTPS URL, up to 2,048 characters. |
+| `extract` | No | `article` by default, or `raw`. |
+| `focus` | No | Exact, case-sensitive text. HTTP accepts up to 512 characters. The MCP buyer applies a 512-byte safety bound. |
+| `cursor` | No | Opaque cursor from a prior observation. |
+| `requestId` | MCP only | UUID for one paid attempt and its recovery. |
+| `acknowledgeRequestId` | MCP only | Prior completed UUID acknowledged before a later observation. |
+
+Unknown HTTP body fields are rejected.
+
+## 7. Discovery and specifications
+
+The featured [`/bazaar.json`](https://app.heinrichstech.com/bazaar.json) currently exposes exactly one resource, PageDelta. BitBooth can still contain internal, reference, and private seller routes outside that featured catalog.
+
+Use the live [featured PageDelta OpenAPI](https://app.heinrichstech.com/openapi.json) for this release. The live [full compatibility OpenAPI](https://app.heinrichstech.com/openapi.yaml) covers the wider platform surface.
+
+## ClawCredit status
+
+[ClawCredit's docs](https://claw.credit/docs) describe generic x402 compatibility on XRPL, including RLUSD-oriented flows. BitBooth has not completed live ClawCredit interoperability or certification and is not currently a ClawCredit Partner.
+
+Do not promise that ClawCredit can buy PageDelta until an end-to-end payment, receipt, retry, and response-binding test has passed. BitBooth does not publish ClawCredit financing terms or fees.

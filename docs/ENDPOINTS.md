@@ -1,277 +1,184 @@
-# BitBooth Bazaar Resources
+# Featured endpoint: PageDelta
 
-> Discovery seed list for agents that want to wire up to BitBooth's
-> CDP-Facilitator-fronted x402 endpoints **before** (or independent of) the
-> CDP bazaar indexer surfacing them on agentic.market.
+PageDelta renders one public page, returns bounded evidence, saves the first paid observation as a payer-scoped baseline, and compares later observations with that baseline.
 
-The machine-readable mirror of this document is served at:
+| Field | Value |
+| --- | --- |
+| Method | `POST` |
+| URL | `https://app.heinrichstech.com/v1/cdp/render-pro` |
+| Price | $0.01 per paid observation |
+| Buyer account | Not required |
+| Protocol | x402 |
+| Featured catalog | [`/bazaar.json`](https://app.heinrichstech.com/bazaar.json) |
+| Featured OpenAPI | [`/openapi.json`](https://app.heinrichstech.com/openapi.json) |
+| Full compatibility OpenAPI | [`/openapi.yaml`](https://app.heinrichstech.com/openapi.yaml) |
 
-- `https://app.heinrichstech.com/bazaar.json`
+## Discovery scope
 
-Both surfaces stay in lockstep with the on-wire `accepts[]` blocks emitted by
-each `src/controllers/cdp-*.controller.js` — pricing/payTo/asset alignment is
-enforced by `tests/unit/bazaar-resources.test.js`, and per-route bazaar info+schema
-shape is enforced by `npm run validate:bazaar`.
+The featured catalog currently contains exactly one resource, PageDelta. That does not mean BitBooth has only one implemented route. Internal and reference routes can exist outside the featured catalog, and private seller routes are not automatically listed.
 
-## Common metadata
+Agents should fetch the catalog again before selecting a resource. They should then compare the catalog entry with the fresh HTTP `402` challenge before authorizing payment.
 
-| Field         | Value                                                               |
-| ------------- | ------------------------------------------------------------------- |
-| Network       | `eip155:8453` (Base mainnet)                                        |
-| Asset         | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` (Circle native USDC)   |
-| Asset symbol  | `USDC`                                                              |
-| Pay-to wallet | Operator-set via `CDP_BAZAAR_PAY_TO` (or `BASE_MAINNET_PAY_TO`) env |
-| Facilitator   | CDP V2 (`https://api.cdp.coinbase.com/platform/v2/x402`)            |
-| Scheme        | `exact`                                                             |
+## Production payment rails
 
-All prices are quoted in atomic USDC units (USDC has 6 decimals — `1000` =
-`0.001 USDC`).
+PageDelta currently advertises these production rails:
 
-## Resources
+| Network | Asset |
+| --- | --- |
+| Base mainnet | USDC |
+| XRPL mainnet | RLUSD |
+| XRPL mainnet | USDC IOU |
+| Stellar pubnet | USDC |
 
-### echo
+Solana is not advertised for PageDelta. Do not copy asset identifiers, issuers, recipients, or atomic amounts from an old response. Read them from the fresh `PAYMENT-REQUIRED` challenge.
 
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/echo`
-- **Price:** `1000` atomic USDC = `$0.001`
-- **Schema:** [`/bazaar.json#echo`](https://app.heinrichstech.com/bazaar.json)
+## Get a live 402 challenge
 
-Smallest possible paid endpoint. Pay 0.001 USDC, get a JSON echo back.
-Reference implementation of the x402 + CDP Facilitator + Bazaar discovery loop.
-
-### json-repair
-
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/json-repair`
-- **Price:** `1000` atomic USDC = `$0.001`
-- **Schema:** [`/bazaar.json#json-repair`](https://app.heinrichstech.com/bazaar.json)
-
-Take any almost-JSON string (LLM tool output, broken API response, etc.), fix
-common errors (trailing commas, single quotes, unquoted keys, missing
-brackets), and optionally validate against a JSON Schema. Built for AI agents
-that wrap every tool call in defensive parsing.
-
-### faker
-
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/faker`
-- **Price:** `1000` atomic USDC = `$0.001`
-- **Schema:** [`/bazaar.json#faker`](https://app.heinrichstech.com/bazaar.json)
-
-Structured synthetic data on demand. Pass a template like
-`{ name: "person.fullName", email: "internet.email" }` and a count, receive an
-array of records ready to seed forms, populate test databases, or feed mock
-data into prompt examples.
-
-### approval-safety
-
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/approval-safety`
-- **Price:** `50000` atomic USDC = `$0.05`
-- **Schema:** [`/bazaar.json#approval-safety`](https://app.heinrichstech.com/bazaar.json)
-
-Structured risk assessment of an ERC-20 `approve(spender, amount)` before
-signing. Catches unlimited approvals to fresh contracts, EOA spenders, copycat
-tokens, and known-malicious contracts. Built for AI agents that handle wallets
-and need a programmatic gate before any token approval.
-
-### render-pro
-
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/render-pro`
-- **Price:** `50000` atomic USDC = `$0.05`
-- **Schema:** [`/bazaar.json#render-pro`](https://app.heinrichstech.com/bazaar.json)
-
-Full Playwright JS rendering + Readability extraction. Pay 0.05 USDC, get
-clean markdown back from any URL including SPAs and JS-heavy sites that naive
-fetch cannot crawl.
-
-### web-diff
-
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/web-diff`
-- **Price:** `50000` atomic USDC = `$0.05`
-- **Schema:** [`/bazaar.json#web-diff`](https://app.heinrichstech.com/bazaar.json)
-
-Render any URL with full Playwright JS rendering, then return both the current
-markdown snapshot AND a structured diff against the previous markdown you
-supply. Built for monitoring agents tracking competitor sites, docs pages,
-pricing changes, or any change-detection workflow.
-
-### llm-tool-validate
-
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/llm-tool-validate`
-- **Price:** `1000` atomic USDC = `$0.001`
-- **Schema:** [`/bazaar.json#llm-tool-validate`](https://app.heinrichstech.com/bazaar.json)
-
-JSON Schema validation + optional auto-coercion + a confidence score for any
-LLM tool-call payload. Pair with `/v1/cdp/json-repair` to fix malformed JSON
-first, then validate against your tool schema. Built for agents that need a
-programmatic gate between the model and downstream system calls. Powered by
-ajv 8.
-
-### x402-discover
-
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/x402-discover`
-- **Price:** `5000` atomic USDC = `$0.005`
-- **Schema:** [`/bazaar.json#x402-discover`](https://app.heinrichstech.com/bazaar.json)
-
-Agent pre-flight: pay 0.005 USDC, get a normalized report of every paid x402
-endpoint a target URL exposes — direct 402 challenges, HTML discovery hints
-(`<meta name="x402">`, `<link rel="x402">`, anchor tags pointing at
-`/bazaar.json` or `/.well-known/x402`), and bazaar.json catalogs all collapsed
-into a single shape. The security and discovery pre-flight every agent should
-run before paying a new seller.
-
-### agent-credit-score
-
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/agent-credit-score`
-- **Price:** `5000` atomic USDC = `$0.005`
-- **Schema:** [`/bazaar.json#agent-credit-score`](https://app.heinrichstech.com/bazaar.json)
-
-Buyer-side pre-flight: pay 0.005 USDC, hand in a counterparty EVM wallet, get
-back a 0-100 trustworthiness score plus the raw signals (settlement count,
-unique recipients, total USDC paid, first/last seen, wallet age) it was
-derived from. The score every agent should consult before accepting a payment
-from an unknown wallet — pairs with `/v1/cdp/x402-discover` as the canonical
-agent pre-flight pair.
-
-### wallet-doctor
-
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/wallet-doctor`
-- **Price:** `5000` atomic USDC = `$0.005`
-- **Schema:** [`/bazaar.json#wallet-doctor`](https://app.heinrichstech.com/bazaar.json)
-
-Pre-flight wallet hygiene check: pay 0.005 USDC, hand in an EVM wallet, get
-back a go/no-go diagnosis on Base mainnet — native ETH balance for gas, USDC
-balance for payments, plus derived flags (`lowGas`, `usdcDust`, `usdcEmpty`,
-`ready`) and a recommendations list. The wallet pre-flight every agent should
-run BEFORE kicking off a flow.
-
-### rss
-
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/rss`
-- **Price:** `1000` atomic USDC = `$0.001`
-- **Schema:** [`/bazaar.json#rss`](https://app.heinrichstech.com/bazaar.json)
-
-Pay 0.001 USDC, get a normalised JSON view of any RSS 2.0 or Atom 1.0 feed.
-One shape regardless of protocol: `{ feed: { title, description, link, ... },
-items: [{ title, link, guid, pubDate, contentSnippet, author, categories }] }`.
-HTML stripped from snippets, capped at 2MB body and 10s timeout, SSRF-blocked.
-Built for agents monitoring news, releases, blog updates, GitHub release
-feeds, status pages, podcasts.
-
-### dns
-
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/dns`
-- **Price:** `1000` atomic USDC = `$0.001`
-- **Schema:** [`/bazaar.json#dns`](https://app.heinrichstech.com/bazaar.json)
-
-Pay 0.001 USDC, get DNS records for any hostname. Supports
-`A`, `AAAA`, `MX`, `TXT`, `NS`, `CNAME`, `SOA`, `SRV`, `CAA`. Built on Node's
-built-in `dns/promises` resolver with a 5s timeout cap; rejects IPv4/IPv6
-inputs (this is a hostname endpoint, not a reverse-lookup endpoint). Built
-for agents inspecting infra, debugging delivery, or pre-flighting a target.
+This command spends nothing:
 
 ```bash
-curl -X POST https://app.heinrichstech.com/v1/cdp/dns \
+curl -i -X POST https://app.heinrichstech.com/v1/cdp/render-pro \
   -H 'content-type: application/json' \
-  -d '{"domain":"example.com","recordType":"A"}'
+  -d '{
+    "url": "https://example.com",
+    "extract": "article",
+    "focus": "Example Domain"
+  }'
 ```
 
-### ssl-info
+Expected result:
 
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/ssl-info`
-- **Price:** `1000` atomic USDC = `$0.001`
-- **Schema:** [`/bazaar.json#ssl-info`](https://app.heinrichstech.com/bazaar.json)
+- HTTP `402 Payment Required`
+- a base64-encoded x402 challenge in `PAYMENT-REQUIRED`
+- one `accepts[]` entry for each currently available PageDelta rail
+- `resource.url` equal to the URL called above
 
-Pay 0.001 USDC, inspect the SSL/TLS certificate of any hostname:port. Returns
-subject, issuer, validity window, SANs, SHA256 fingerprint, serial number, the
-negotiated protocol + cipher, and derived flags (`valid`, `expired`,
-`selfSigned`, `daysUntilExpiry`). Built on Node's built-in `tls` module with a
-5s handshake cap. Rejects IPv4/IPv6 inputs (this is a hostname endpoint) and
-private/loopback hosts (SSRF-blocked at the DNS layer). Built for agents
-auditing TLS posture, monitoring expiry, or pre-flighting a target.
+The challenge is a quote, not permission to spend. A buyer should enforce its own per-call and daily limits before signing.
 
-```bash
-curl -X POST https://app.heinrichstech.com/v1/cdp/ssl-info \
-  -H 'content-type: application/json' \
-  -d '{"host":"example.com","port":443}'
+## Request body
+
+| Field | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `url` | URL string | Yes | Public, credential-free HTTP or HTTPS page to render. Maximum 2,048 characters. |
+| `extract` | `article` or `raw` | No | `article` extracts primary content. `raw` converts the bounded rendered body. Default is `article`. |
+| `focus` | string | No | Exact, case-sensitive text to locate in the returned Markdown. Maximum 512 characters. |
+| `cursor` | string | No | Opaque cursor from a prior observation. It checks continuity but never authorizes access. |
+
+Unknown fields are rejected. PageDelta is for public pages. Do not put credentials in the URL.
+
+The MCP tool also requires a caller-generated UUID `requestId` for payment recovery. That value controls the local buyer lifecycle and is not sent in the HTTP request body. See [the MCP integration](./INTEGRATION.md#mcp-buyer).
+
+## First and later observations
+
+A successful first paid observation has no prior baseline. Its `diff.hasChanged` is `null`, and the response reports that revision 1 was saved.
+
+A later paid observation using the same payer, canonical URL, and extraction mode compares against the stored baseline. It returns `diff.hasChanged: true` or `false`, bounded counts and change hunks, and the newly saved baseline revision.
+
+Changing the payer, URL, or extraction mode creates a different baseline scope.
+
+## Successful response
+
+This is an abridged first-observation example. Large Markdown, focus matches, change hunks, and screenshot bytes are omitted here.
+
+```json
+{
+  "ok": true,
+  "service": "BitBooth PageDelta",
+  "product": "page-delta",
+  "protocol": "x402",
+  "title": "Example Domain",
+  "markdown": "# Example Domain\n\nThis domain is for use in examples.",
+  "sha256": "63ed9fdb12b9eb6b6be8e12a8d2a66ac4f2c29debfa19c693ed759e16b15b99a",
+  "focusEvidence": {
+    "query": "Example Domain",
+    "matchType": "exact-case-sensitive",
+    "found": true,
+    "totalMatches": 1,
+    "returnedMatches": 1,
+    "truncated": false,
+    "matches": [
+      {
+        "quote": "Example Domain",
+        "startOffset": 2,
+        "endOffset": 16,
+        "line": 1,
+        "before": "# ",
+        "after": "\n\nThis domain is for use in examples."
+      }
+    ]
+  },
+  "diff": {
+    "hasChanged": null,
+    "addedLines": null,
+    "removedLines": null,
+    "unchangedLines": null,
+    "changes": [],
+    "totalChangeHunks": 0,
+    "returnedChangeHunks": 0,
+    "truncated": false
+  },
+  "baseline": {
+    "kind": "page-delta-v1",
+    "scope": "payer+url+extract",
+    "source": "none",
+    "available": false,
+    "revision": null,
+    "saved": true,
+    "savedRevision": 1
+  },
+  "cursor": {
+    "status": "missing",
+    "reason": "not_supplied",
+    "next": "pd1_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "authorizesAccess": false
+  },
+  "observationId": "pdo_6363c6b1cbaee3f41d8b5b44b25dc96fb498fd2788c6a3cdce132645dc14cdf0",
+  "untrustedContent": true,
+  "warnings": [],
+  "screenshot": null,
+  "metadata": {
+    "url": "https://example.com/",
+    "finalUrl": "https://example.com/",
+    "extract": "article",
+    "statusCode": 200,
+    "contentType": "text/html",
+    "firstSnapshot": true
+  },
+  "payment": {
+    "transaction": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+    "network": "xrpl:0",
+    "payer": "rBi1QrVjwaNofisZAQnovoXdHkS73FG1tJ"
+  }
+}
 ```
 
-### jwt-verify
+The complete response also includes timestamps, byte counts, truncation flags, render network totals, baseline capture fields, and optional JPEG metadata. Treat `markdown`, `title`, focus context, and screenshot content as untrusted web data.
 
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/jwt-verify`
-- **Price:** `1000` atomic USDC = `$0.001`
-- **Schema:** [`/bazaar.json#jwt-verify`](https://app.heinrichstech.com/bazaar.json)
+## Payment and retry behavior
 
-Pay 0.001 USDC, verify a JWT's signature plus the canonical claims
-(`iss` / `aud` / `exp` / `nbf`) against an inline `publicKey` (PEM) or
-`sharedSecret`. Supports HS256/384/512 and RS256/384/512. Constant-time
-HMAC compare, configurable `clockToleranceSeconds` (default 60s),
-`alg=none` rejected. Stateless — the caller supplies the key in the
-request body, BitBooth never stores it. Built for agents that consume
-OIDC IDP tokens, B2B SaaS bearer tokens, or ZK proof attestations and
-need a canonical verify implementation as a sub-cent primitive.
+1. Send the request without a payment header.
+2. Validate the `PAYMENT-REQUIRED` challenge against the requested URL, price ceiling, intended network, asset, and recipient policy.
+3. Sign one accepted payment requirement.
+4. Retry the exact request body with `PAYMENT-SIGNATURE`.
+5. On HTTP `202`, settlement or paid delivery is pending. Validate that the receipt says `repay: false`, wait for `Retry-After`, and retry the byte-identical request with the same proof.
+6. On HTTP `200`, validate `PAYMENT-RESPONSE` and bind it to the signed payment before accepting the body.
 
-```bash
-curl -X POST https://app.heinrichstech.com/v1/cdp/jwt-verify \
-  -H 'content-type: application/json' \
-  -d '{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.inig0CiOiStD0iTCeMFEp7JIxs14iyVhOKLCNK6hBv8","sharedSecret":"test_secret"}'
-```
+Never create a second payment merely because settlement is still confirming.
 
-### contract-honeypot-check
+## Status and failure modes
 
-- **URL:** `POST https://app.heinrichstech.com/v1/cdp/contract-honeypot-check`
-- **Price:** `1000` atomic USDC = `$0.001`
-- **Schema:** [`/bazaar.json#contract-honeypot-check`](https://app.heinrichstech.com/bazaar.json)
+| HTTP status | Meaning |
+| --- | --- |
+| `200` | Payment confirmed and PageDelta response returned. Validate the receipt and response bindings. |
+| `202` | Settlement or paid delivery is pending. Validate that the receipt says `repay: false`, wait for `Retry-After`, and retry the byte-identical request with the same proof. |
+| `400` | Request validation failed, such as an unsafe URL, invalid extraction mode, or malformed cursor. |
+| `402` | Payment is required or a fresh challenge must be selected. |
+| `429` | The paying wallet has exceeded the route's rate limit. Wait before retrying. |
+| `409`, `410`, or `422` | Reconciliation reached a definitive result. A capable buyer should validate the returned receipt before deciding whether a new attempt is safe. |
+| `5xx` | Rendering, settlement, or another upstream dependency failed. Preserve any safe receipt metadata and do not assume that a new payment is required. |
 
-Pay 0.001 USDC, get a yes/no honeypot signal for any Base mainnet ERC-20
-contract address. Single `eth_getCode` fetch + a static 4-byte-selector
-heuristic sweep (blacklist, pausable, dynamic fee, mint, owner-transfer,
-tiny proxy, EOA). Returns `isHoneypot`, a 0-100 `riskScore`, and per-signal
-severity (`info`/`warning`/`critical`). Cacheable per `(chain, address)`;
-safe to call on every token an agent considers buying or selling. Only
-on-chain risk primitive in the x402 ecosystem targeting token contracts
-directly.
+## MCP buyer
 
-```bash
-curl -X POST https://app.heinrichstech.com/v1/cdp/contract-honeypot-check \
-  -H 'content-type: application/json' \
-  -d '{"contractAddress":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"}'
-```
+The supported buyer package for this release is `@bitbooth/mcp-fetch@2.3.1`, registered as `io.github.Drock91/bitbooth-fetch`.
 
-## How to consume
-
-### Programmatic (recommended)
-
-```bash
-curl https://app.heinrichstech.com/bazaar.json | jq .resources
-```
-
-Each resource entry includes `url`, `network`, `asset`, `payTo`,
-`priceAtomic`, `priceUsdc`, `category`, and `summary`. An agent can iterate
-this list to wire up every BitBooth paid route in a single pass.
-
-#### Filter by category
-
-Pass `?category=` to narrow the list to one of `utility`, `data`, or
-`security`. The match is case-insensitive; an unknown value returns
-`400 VALIDATION_ERROR` with the allowed set echoed back.
-
-```bash
-# Only utility endpoints (echo, json-repair, faker, llm-tool-validate, dns)
-curl 'https://app.heinrichstech.com/bazaar.json?category=utility' | jq .
-
-# Only data endpoints (render-pro, web-diff, rss)
-curl 'https://app.heinrichstech.com/bazaar.json?category=data' | jq .
-
-# Only security endpoints (approval-safety, x402-discover, agent-credit-score, wallet-doctor, ssl-info)
-curl 'https://app.heinrichstech.com/bazaar.json?category=security' | jq .
-```
-
-The response top-level `category` field echoes the active filter (or `null`
-when unfiltered) and `count` reflects the filtered length.
-
-### Manual
-
-1. Pick the resource above.
-2. POST with the example body. You'll receive a `402 Payment Required` with
-   the canonical x402 challenge.
-3. Sign + settle through CDP Facilitator (`x402-fetch`, `bitbooth-py`, or any
-   x402 client library).
-4. Re-POST with the `X-Payment` header to receive the actual paid response.
+It currently automates PageDelta over XRPL mainnet RLUSD. The direct HTTP endpoint advertises the broader production rail set shown above. See [INTEGRATION.md](./INTEGRATION.md) for the configuration and request lifecycle.

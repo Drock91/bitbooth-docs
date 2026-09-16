@@ -1,68 +1,94 @@
-# 30-Second Smoke Test
+# PageDelta smoke test
 
-If you just installed `@bitbooth/mcp-fetch` and want to confirm everything works **without spending real money**, run this.
+Use this checklist to verify the release without spending real money.
 
-## Test 1: Cold-hit the gateway (no install required)
+## 1. Complete the browser demo
 
-```bash
-curl -s -X POST https://app.heinrichstech.com/v1/fetch \
-  -H "Content-Type: application/json" \
-  -d '{"url":"https://example.com"}' | head -c 500
-```
+Open [https://app.heinrichstech.com/demo](https://app.heinrichstech.com/demo) and run the PageDelta exercise.
 
-**Expected:** A JSON blob starting with `{"error":{"code":"PAYMENT_REQUIRED",...},"challenge":{...}}` — that's the 402 challenge. **If you see this, the gateway is up.** ✅
+A successful run should show:
 
-If you see anything else, [file an issue](https://github.com/Drock91/bitbooth-docs/issues).
+1. one temporary wallet created in browser memory
+2. an XRPL Testnet connection
+3. valueless test XRP received from the official faucet
+4. a fresh challenge for the baseline
+5. one locally signed payment for 1,000 test drops
+6. any confirmation retries using that same proof
+7. a confirmed baseline with a Testnet receipt
+8. the isolated page changing from revision 1 to revision 2
+9. a fresh challenge for the changed page
+10. a second locally signed payment for 1,000 test drops
+11. any confirmation retries using the second proof
+12. a confirmed change with a second Testnet receipt
 
-## Test 2: Verify the npm package boots (~10s)
+The final result should contain two payments and two receipts. Confirmation retries must not increase the payment count.
 
-```bash
-echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1.0"}}}' | \
-  BITBOOTH_AGENT_KEY=0x0000000000000000000000000000000000000000000000000000000000000001 \
-  npx -y @bitbooth/mcp-fetch
-```
+This is XRPL Testnet only. Test XRP has no monetary value, and the run is not production payment or revenue.
 
-**Expected:** A line with `bitbooth-fetch MCP server running on stdio` followed by a JSON response with `protocolVersion: "2025-06-18"`. **If you see this, the package boots.** ✅
-
-(The all-zeros agent key is a placeholder — won't work for actual payments, but confirms the server initializes correctly.)
-
-## Test 3: Pay a real testnet fetch (~30s, free)
-
-Need: a Base Sepolia wallet with ~0.01 USDC + ~0.001 ETH.
-
-Faucets:
-
-- ETH for gas: https://www.alchemy.com/faucets/base-sepolia
-- USDC: https://faucet.circle.com (select Base Sepolia)
-
-Then:
+## 2. Inspect the production challenge without paying
 
 ```bash
-git clone https://github.com/Drock91/bitbooth-docs.git
-cd bitbooth-docs/examples
-BITBOOTH_AGENT_KEY=0x<your-base-sepolia-wallet-pk> \
-  node 02-node-evm-pay.mjs https://news.ycombinator.com
+curl -i -X POST https://app.heinrichstech.com/v1/cdp/render-pro \
+  -H 'content-type: application/json' \
+  -d '{"url":"https://example.com","extract":"article","focus":"Example Domain"}'
 ```
 
-**Expected:** A title + ~500 chars of markdown from Hacker News, then `Done in <ms>ms`. **If you see this, you're production-ready.** ✅
+Expected:
 
-## Common failures + fixes
+- HTTP `402 Payment Required`
+- a `PAYMENT-REQUIRED` response header
+- the challenge resource points to `/v1/cdp/render-pro`
+- the price is $0.01 per observation
+- the advertised rails are Base USDC, XRPL RLUSD, XRPL USDC IOU, and Stellar USDC
+- no Solana requirement for this route
 
-| Symptom                                | Fix                                                                       |
-| -------------------------------------- | ------------------------------------------------------------------------- |
-| `Agent wallet key required`            | Set `BITBOOTH_AGENT_KEY=0x...` (no quotes around the value in shell)      |
-| `Wallet 0x... has no ETH for gas`      | Use the Alchemy Base Sepolia faucet                                       |
-| `Wallet 0x... has no USDC`             | Use the Circle Base Sepolia faucet                                        |
-| `Unexpected HTTP 502`                  | Gateway upstream is down — try again in ~30s, file an issue if persistent |
-| `Post-payment fetch failed (HTTP 400)` | Almost always a stale `BITBOOTH_API_URL`. Unset it to use the default     |
+This request only inspects the challenge. It does not sign or spend.
 
-## What "production ready" means here
+## 3. Check featured discovery
 
-If all 3 tests pass:
+```bash
+curl -s https://app.heinrichstech.com/bazaar.json
+```
 
-- Your install correctly speaks the MCP protocol to any client
-- Your wallet correctly signs USDC payments on Base Sepolia
-- The gateway correctly verifies your tx and returns content
-- You're free to flip `BITBOOTH_CHAIN_ID=8453` and start real-USDC fetches
+Expected: exactly one featured resource, PageDelta at `POST /v1/cdp/render-pro`.
 
-If you're stuck after Test 3, drop the full output of all three commands in a GitHub issue — that's enough info for someone to debug remotely.
+That count describes the featured release catalog, not every internal, reference, or private seller route in BitBooth.
+
+## 4. Check the MCP buyer version
+
+```bash
+npm view @bitbooth/mcp-fetch@2.3.1 version
+```
+
+Expected:
+
+```text
+2.3.1
+```
+
+The official MCP registry name is `io.github.Drock91/bitbooth-fetch`.
+
+## What this proves
+
+If all four checks pass, you have verified:
+
+- the isolated two-observation XRPL Testnet demo
+- same-proof confirmation retry behavior in that demo
+- the current production PageDelta challenge
+- the one-resource featured catalog
+- the published MCP buyer version
+
+It does not prove that your own production wallet can pay. For that, use a dedicated low-balance wallet, explicit spend caps, and the steps in [docs/INTEGRATION.md](./docs/INTEGRATION.md).
+
+## Troubleshooting
+
+| Symptom | What to do |
+| --- | --- |
+| Faucet funding fails | Wait and try the browser demo again. Public Testnet faucets can be intermittent. |
+| Settlement remains pending | Keep the tab open. The demo retries the same proof and should not sign another payment. |
+| The second observation shows no change | Confirm the demo reported the controlled revision 1 to revision 2 update before the second challenge. |
+| Production request returns something other than `402` | Save the status, response headers, and body, then file an issue without including wallet secrets. |
+| Catalog contains an unexpected count | Treat it as a release-consistency failure and compare it with the live featured OpenAPI. |
+| MCP version differs | Pin `@bitbooth/mcp-fetch@2.3.1` explicitly. |
+
+Specifications: [featured PageDelta OpenAPI](https://app.heinrichstech.com/openapi.json) and [full compatibility OpenAPI](https://app.heinrichstech.com/openapi.yaml).
